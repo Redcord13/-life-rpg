@@ -1,0 +1,397 @@
+
+<h2 class="sr-only">LiFE RPG Minimal completo — Dashboard com missões, hábitos, metas, P.A.R.A. e mercado</h2>
+<div id="app" style="padding:0.5rem 0;font-family:var(--font-sans);"></div>
+<script>
+const S={
+  char:{name:"Aventureiro",cls:"Explorador",level:3,xp:240,xpMax:400,coins:85,rank:"D"},
+  stats:{FOR:14,INT:18,SAB:12,VIT:16,CAR:10},
+  quests:[
+    {id:1,title:"Estudar por 1 hora",xp:20,coins:5,done:false},
+    {id:2,title:"Exercitar por 30 min",xp:30,coins:8,done:false},
+    {id:3,title:"Ler 10 páginas",xp:15,coins:4,done:false},
+    {id:4,title:"Meditar 10 minutos",xp:10,coins:3,done:true},
+  ],
+  weeklyQuests:[
+    {id:1,title:"Estudar 5 horas no total",progress:2,target:5,unit:"h",xp:100,coins:25,done:false},
+    {id:2,title:"Exercitar 4 vezes",progress:1,target:4,unit:"x",xp:80,coins:20,done:false},
+    {id:3,title:"Ler 70 páginas",progress:30,target:70,unit:"pgs",xp:60,coins:15,done:false},
+    {id:4,title:"Sem fast food esta semana",progress:5,target:7,unit:"dias",xp:50,coins:12,done:false},
+  ],
+  goodHabits:[
+    {id:1,title:"Beber 8 copos de água",streak:5,checked:false,skill:"VIT"},
+    {id:2,title:"Dormir antes da meia-noite",streak:2,checked:false,skill:"VIT"},
+    {id:3,title:"Fazer exercício",streak:7,checked:false,skill:"FOR"},
+    {id:4,title:"Praticar inglês",streak:3,checked:false,skill:"INT"},
+  ],
+  badHabits:[
+    {id:1,title:"Redes sociais em excesso",streak:1,resisted:false},
+    {id:2,title:"Comer fast food",streak:0,resisted:false},
+    {id:3,title:"Procrastinar tarefas",streak:2,resisted:true},
+  ],
+  goals:[
+    {id:1,title:"Aprender programação web",progress:35,target:100,unit:"%",deadline:"2025-12-31",stat:"INT",xpReward:500},
+    {id:2,title:"Perder 8kg",progress:3,target:8,unit:"kg",deadline:"2025-09-30",stat:"VIT",xpReward:400},
+    {id:3,title:"Ler 24 livros este ano",progress:7,target:24,unit:"livros",deadline:"2025-12-31",stat:"SAB",xpReward:600},
+    {id:4,title:"Economizar R$5.000",progress:1800,target:5000,unit:"R$",deadline:"2025-12-31",stat:"CAR",xpReward:300},
+  ],
+  para:{
+    projects:[
+      {id:1,title:"Portfólio online",area:"Carreira",status:"Em andamento",deadline:"2025-07-15",actions:["Definir design","Escrever bio","Publicar online"]},
+      {id:2,title:"Curso de Python",area:"Aprendizado",status:"Em andamento",deadline:"2025-08-30",actions:["Módulo 1","Módulo 2","Projeto final"]},
+      {id:3,title:"Plano de saúde trimestral",area:"Saúde",status:"Planejado",deadline:"2025-06-01",actions:["Consulta médica","Definir rotina de treino"]},
+    ],
+    areas:[
+      {id:1,title:"Saúde",icon:"S",desc:"Bem-estar físico e mental"},
+      {id:2,title:"Carreira",icon:"C",desc:"Desenvolvimento profissional"},
+      {id:3,title:"Aprendizado",icon:"A",desc:"Habilidades e conhecimentos"},
+      {id:4,title:"Finanças",icon:"F",desc:"Gestão financeira pessoal"},
+      {id:5,title:"Relacionamentos",icon:"R",desc:"Família, amigos e rede social"},
+    ],
+    resources:[
+      {id:1,title:"Livros de programação",tags:["tech","código"]},
+      {id:2,title:"Canais de produtividade",tags:["youtube","hábitos"]},
+      {id:3,title:"Artigos sobre nutrição",tags:["saúde","dieta"]},
+      {id:4,title:"Podcasts de negócios",tags:["carreira","finanças"]},
+    ],
+    actions:[
+      {id:1,title:"Revisar currículo",project:"Portfólio online",priority:"Alta",done:false},
+      {id:2,title:"Comprar tênis de treino",project:"Plano de saúde",priority:"Média",done:false},
+      {id:3,title:"Assistir aula de Flask",project:"Curso de Python",priority:"Alta",done:false},
+      {id:4,title:"Abrir conta de investimento",project:"-",priority:"Baixa",done:true},
+    ],
+  },
+  log:[
+    {text:"Completou meditação diária",xp:10,time:"14:30"},
+    {text:"Bebeu 8 copos de água",xp:5,time:"12:00"},
+    {text:"Completou leitura diária",xp:15,time:"09:15"},
+  ],
+  market:[
+    {id:1,title:"1h de videogame",cost:30,icon:"G"},
+    {id:2,title:"Episódio extra de série",cost:20,icon:"V"},
+    {id:3,title:"Sobremesa especial",cost:15,icon:"C"},
+    {id:4,title:"Dia de descanso",cost:100,icon:"F"},
+    {id:5,title:"Compra desejada",cost:50,icon:"S"},
+    {id:6,title:"Passeio especial",cost:40,icon:"P"},
+  ],
+  tab:"dashboard",
+  paraTab:"projects",
+  expandedProject:null,
+};
+
+const RANKS=["F","E","D","C","B","A","S"];
+const RC={"F":"#888780","E":"#639922","D":"#378ADD","C":"#7F77DD","B":"#D85A30","A":"#BA7517","S":"#D4537E"};
+const SC={"FOR":"#D85A30","INT":"#378ADD","SAB":"#1D9E75","VIT":"#639922","CAR":"#D4537E"};
+const PRIO_C={"Alta":"var(--color-text-danger)","Média":"var(--color-text-warning)","Baixa":"var(--color-text-secondary)"};
+const PRIO_BG={"Alta":"var(--color-background-danger)","Média":"var(--color-background-warning)","Baixa":"var(--color-background-secondary)"};
+
+function xpPct(){return Math.round((S.char.xp/S.char.xpMax)*100);}
+function addLog(txt,xp){
+  const n=new Date(),t=n.getHours().toString().padStart(2,'0')+':'+n.getMinutes().toString().padStart(2,'0');
+  S.log.unshift({text:txt,xp,time:t});
+  if(S.log.length>30)S.log.pop();
+}
+function gainXP(amt){
+  S.char.xp+=amt;
+  while(S.char.xp>=S.char.xpMax){
+    S.char.xp-=S.char.xpMax;S.char.level++;
+    S.char.xpMax=Math.round(S.char.xpMax*1.3);
+    S.char.rank=RANKS[Math.min(Math.floor((S.char.level-1)/3),RANKS.length-1)];
+  }
+}
+function goalPct(g){return Math.min(100,Math.round((g.progress/g.target)*100));}
+
+function render(){document.getElementById('app').innerHTML=buildAll();bind();}
+
+function buildAll(){return charCard()+tabBar()+tabContent();}
+
+function charCard(){
+  const rc=RC[S.char.rank]||"#888",p=xpPct();
+  return`<div style="background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:1rem 1.25rem;margin-bottom:12px;">
+  <div style="display:flex;align-items:center;gap:14px;margin-bottom:12px;">
+    <div style="width:50px;height:50px;border-radius:50%;border:2px solid ${rc};display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:500;color:${rc};flex-shrink:0;">${S.char.rank}</div>
+    <div style="flex:1;min-width:0;"><div style="font-weight:500;font-size:16px;color:var(--color-text-primary);">${S.char.name}</div><div style="font-size:12px;color:var(--color-text-secondary);">${S.char.cls} — Nível ${S.char.level}</div></div>
+    <div style="text-align:right;flex-shrink:0;"><div style="font-size:11px;color:var(--color-text-secondary);margin-bottom:2px;">moedas</div><div style="font-weight:500;font-size:20px;color:var(--color-text-warning);">${S.char.coins}</div></div>
+  </div>
+  <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--color-text-secondary);margin-bottom:4px;"><span>EXP</span><span>${S.char.xp} / ${S.char.xpMax}</span></div>
+  <div style="height:5px;background:var(--color-background-secondary);border-radius:3px;overflow:hidden;"><div style="height:100%;width:${p}%;background:${rc};border-radius:3px;"></div></div>
+  <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:12px;">
+    ${Object.entries(S.stats).map(([k,v])=>`<div style="text-align:center;"><div style="font-size:11px;color:var(--color-text-secondary);margin-bottom:2px;">${k}</div><div style="font-weight:500;font-size:15px;color:${SC[k]||'var(--color-text-primary)'};">${v}</div></div>`).join('')}
+  </div>
+</div>`;
+}
+
+function tabBar(){
+  const tabs=[{id:'dashboard',l:'Visão geral'},{id:'quests',l:'Missões'},{id:'weekly',l:'Semanal'},{id:'habits',l:'Hábitos'},{id:'goals',l:'Metas'},{id:'para',l:'P.A.R.A.'},{id:'log',l:'Registro'},{id:'market',l:'Mercado'}];
+  return`<div style="display:flex;flex-wrap:wrap;gap:0;margin-bottom:14px;border-bottom:0.5px solid var(--color-border-tertiary);">
+    ${tabs.map(t=>`<button data-tab="${t.id}" style="padding:7px 10px;font-size:12px;font-weight:${S.tab===t.id?500:400};border:none;background:transparent;cursor:pointer;color:${S.tab===t.id?'var(--color-text-primary)':'var(--color-text-secondary)'};border-bottom:${S.tab===t.id?'2px solid var(--color-text-primary)':'2px solid transparent'};margin-bottom:-1px;">${t.l}</button>`).join('')}
+  </div>`;
+}
+
+function tabContent(){
+  const m={dashboard:dashTab,quests:questsTab,weekly:weeklyTab,habits:habitsTab,goals:goalsTab,para:paraTab,log:logTab,market:marketTab};
+  return(m[S.tab]||dashTab)();
+}
+
+function card(children,extra=''){return`<div style="background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:1rem 1.25rem;${extra}">${children}</div>`;}
+function sh(t,sub=''){return`<div style="margin-bottom:10px;"><div style="font-size:13px;font-weight:500;color:var(--color-text-primary);">${t}</div>${sub?`<div style="font-size:11px;color:var(--color-text-tertiary);margin-top:2px;">${sub}</div>`:''}</div>`;}
+function bar(pct,color,height=5){return`<div style="height:${height}px;background:var(--color-background-secondary);border-radius:3px;overflow:hidden;"><div style="height:100%;width:${pct}%;background:${color};border-radius:3px;"></div></div>`;}
+function badge(label,bg,color){return`<span style="font-size:11px;padding:2px 7px;border-radius:var(--border-radius-md);background:${bg};color:${color};">${label}</span>`;}
+
+function dashTab(){
+  const dq=S.quests.filter(q=>q.done).length,tq=S.quests.length;
+  const dh=S.goodHabits.filter(h=>h.checked).length,th=S.goodHabits.length;
+  const rb=S.badHabits.filter(h=>h.resisted).length,tb=S.badHabits.length;
+  const wDone=S.weeklyQuests.filter(q=>q.done).length,wTotal=S.weeklyQuests.length;
+  const gActive=S.goals.length;
+  return`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px;">
+    ${[{l:'Missões hoje',v:`${dq}/${tq}`,c:'var(--color-text-info)'},{l:'Hábitos cultivados',v:`${dh}/${th}`,c:'var(--color-text-success)'},{l:'Semanal completo',v:`${wDone}/${wTotal}`,c:'var(--color-text-warning)'}].map(m=>`<div style="background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:12px;text-align:center;"><div style="font-size:11px;color:var(--color-text-secondary);margin-bottom:4px;">${m.l}</div><div style="font-size:20px;font-weight:500;color:${m.c};">${m.v}</div></div>`).join('')}
+  </div>
+  ${card(`${sh('Metas ativas')}${S.goals.slice(0,3).map(g=>{const p=goalPct(g);return`<div style="margin-bottom:12px;"><div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span style="font-size:13px;color:var(--color-text-primary);">${g.title}</span><span style="font-size:12px;color:${SC[g.stat]||'var(--color-text-secondary)'};">${p}%</span></div>${bar(p,SC[g.stat]||'#888',4)}</div>`}).join('')}`,'margin-bottom:12px;')}
+  ${card(`${sh('Personagem')}
+    <div style="display:flex;gap:8px;"><input id="cn" type="text" value="${S.char.name}" placeholder="Nome..." style="flex:1;font-size:13px;"><input id="cc" type="text" value="${S.char.cls}" placeholder="Classe..." style="flex:1;font-size:13px;"><button id="save-char" style="font-size:12px;padding:0 12px;">Salvar</button></div>`,'margin-bottom:12px;')}
+  ${card(`${sh('Atividade recente')}${S.log.length===0?'<div style="font-size:13px;color:var(--color-text-tertiary);">Nenhuma atividade ainda.</div>':S.log.slice(0,5).map(l=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:0.5px solid var(--color-border-tertiary);"><div><div style="font-size:13px;color:var(--color-text-primary);">${l.text}</div><div style="font-size:11px;color:var(--color-text-tertiary);">${l.time}</div></div><span style="font-size:12px;font-weight:500;color:${l.xp>=0?'var(--color-text-success)':'var(--color-text-danger)'};">${l.xp>=0?'+':''}${l.xp} XP</span></div>`).join('')}`)}`;
+}
+
+function questsTab(){
+  return`${card(`${sh('Missões do dia','Complete para ganhar XP e moedas')}
+    ${S.quests.map(q=>`<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:0.5px solid var(--color-border-tertiary);">
+      <div data-quest="${q.id}" style="width:20px;height:20px;border-radius:4px;flex-shrink:0;border:1.5px solid ${q.done?'var(--color-border-success)':'var(--color-border-secondary)'};background:${q.done?'var(--color-background-success)':'transparent'};cursor:${q.done?'default':'pointer'};display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--color-text-success);">${q.done?'&#10003;':''}</div>
+      <div style="flex:1;font-size:14px;color:${q.done?'var(--color-text-tertiary)':'var(--color-text-primary)'};text-decoration:${q.done?'line-through':'none'};">${q.title}</div>
+      <div style="flex-shrink:0;font-size:12px;"><span style="color:var(--color-text-success);margin-right:6px;">+${q.xp} XP</span><span style="color:var(--color-text-warning);">+${q.coins}</span></div>
+    </div>`).join('')}`,'margin-bottom:12px;')}
+  ${card(`${sh('Adicionar missão diária')}
+    <div style="display:flex;gap:8px;"><input id="nq" type="text" placeholder="Nova missão..." style="flex:1;font-size:13px;"><button id="add-quest" style="font-size:13px;padding:0 14px;">+ Adicionar</button></div>`)}`;
+}
+
+function weeklyTab(){
+  const dayNames=['Dom','Seg','Ter','Qua','Qui','Sex','Sab'];
+  const today=new Date().getDay();
+  return`${card(`${sh('Missões da semana','Progresso acumulado — renova todo domingo')}
+    ${S.weeklyQuests.map(q=>{
+      const p=Math.min(100,Math.round((q.progress/q.target)*100));
+      const done=q.progress>=q.target;
+      return`<div style="padding:10px 0;border-bottom:0.5px solid var(--color-border-tertiary);">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <span style="font-size:14px;color:${done?'var(--color-text-tertiary)':'var(--color-text-primary)'};text-decoration:${done?'line-through':'none'};">${q.title}</span>
+          <div style="flex-shrink:0;display:flex;gap:8px;align-items:center;">
+            <span style="font-size:11px;color:var(--color-text-tertiary);">${q.progress}/${q.target} ${q.unit}</span>
+            ${done?badge('Completo','var(--color-background-success)','var(--color-text-success)'):''}
+          </div>
+        </div>
+        ${bar(p,'var(--color-text-info)',6)}
+        <div style="display:flex;justify-content:space-between;margin-top:4px;">
+          <span style="font-size:11px;color:var(--color-text-tertiary);">${p}% completo</span>
+          <span style="font-size:11px;color:var(--color-text-success);">+${q.xp} XP  +${q.coins} moedas</span>
+        </div>
+        ${!done?`<div style="display:flex;gap:6px;margin-top:8px;"><button data-wq-inc="${q.id}" style="font-size:12px;padding:3px 10px;">+ 1 ${q.unit}</button><button data-wq-dec="${q.id}" style="font-size:12px;padding:3px 10px;opacity:0.6;">- 1</button></div>`:''}
+      </div>`;
+    }).join('')}`,'margin-bottom:12px;')}
+  ${card(`${sh('Adicionar quest semanal')}
+    <div style="display:flex;flex-wrap:wrap;gap:8px;"><input id="nwq" type="text" placeholder="Título da quest..." style="flex:2;min-width:120px;font-size:13px;"><input id="nwq-target" type="number" placeholder="Meta" min="1" style="flex:1;min-width:60px;font-size:13px;"><input id="nwq-unit" type="text" placeholder="Unidade" style="flex:1;min-width:60px;font-size:13px;"><button id="add-wq" style="font-size:12px;padding:0 12px;">+</button></div>`)}`;
+}
+
+function habitsTab(){
+  return`${card(`${sh('Cultivar hábitos','A sequência aumenta o XP ganho — não perca o ritmo!')}
+    ${S.goodHabits.map(h=>`<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:0.5px solid var(--color-border-tertiary);">
+      <div data-gh="${h.id}" style="width:20px;height:20px;border-radius:50%;flex-shrink:0;border:1.5px solid ${h.checked?'var(--color-border-success)':'var(--color-border-secondary)'};background:${h.checked?'var(--color-background-success)':'transparent'};cursor:${h.checked?'default':'pointer'};display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--color-text-success);">${h.checked?'&#10003;':''}</div>
+      <div style="flex:1;"><div style="font-size:14px;color:${h.checked?'var(--color-text-tertiary)':'var(--color-text-primary)'};">${h.title}</div><div style="font-size:11px;color:var(--color-text-tertiary);">Sequência: ${h.streak} dias · +${5+Math.min(h.streak,10)} XP</div></div>
+      ${badge(h.skill,'var(--color-background-success)','var(--color-text-success)')}
+    </div>`).join('')}
+    <div style="display:flex;gap:8px;margin-top:10px;"><input id="ngh" type="text" placeholder="Novo hábito positivo..." style="flex:1;font-size:13px;"><button id="add-gh" style="font-size:12px;padding:0 12px;">+</button></div>`,'margin-bottom:12px;')}
+  ${card(`${sh('Combater hábitos','Cada resistência consecutiva fortalece sua disciplina')}
+    ${S.badHabits.map(h=>`<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:0.5px solid var(--color-border-tertiary);">
+      <div data-bh="${h.id}" style="width:20px;height:20px;border-radius:4px;flex-shrink:0;border:1.5px solid ${h.resisted?'var(--color-border-danger)':'var(--color-border-secondary)'};background:${h.resisted?'var(--color-background-danger)':'transparent'};cursor:${h.resisted?'default':'pointer'};display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--color-text-danger);">${h.resisted?'&#10003;':''}</div>
+      <div style="flex:1;"><div style="font-size:14px;color:${h.resisted?'var(--color-text-tertiary)':'var(--color-text-primary)'};">${h.title}</div><div style="font-size:11px;color:var(--color-text-tertiary);">Resistências: ${h.streak} consecutivas</div></div>
+      <span style="font-size:12px;color:var(--color-text-danger);">+8 XP</span>
+    </div>`).join('')}`)}`;
+}
+
+function goalsTab(){
+  return`${sh('Metas de longo prazo','Grandes objetivos que moldam seu personagem')}
+  ${S.goals.map(g=>{
+    const p=goalPct(g);
+    const rc=SC[g.stat]||'#888';
+    const dl=new Date(g.deadline);
+    const dlStr=dl.toLocaleDateString('pt-BR',{day:'2-digit',month:'short',year:'numeric'});
+    return card(`<div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:8px;">
+      <div><div style="font-size:14px;font-weight:500;color:var(--color-text-primary);margin-bottom:2px;">${g.title}</div><div style="font-size:11px;color:var(--color-text-tertiary);">Prazo: ${dlStr} · Recompensa: +${g.xpReward} XP</div></div>
+      ${badge(g.stat,'var(--color-background-secondary)',rc)}
+    </div>
+    ${bar(p,rc,8)}
+    <div style="display:flex;justify-content:space-between;margin-top:4px;margin-bottom:10px;"><span style="font-size:12px;color:var(--color-text-secondary);">${g.progress} / ${g.target} ${g.unit}</span><span style="font-size:12px;font-weight:500;color:${rc};">${p}%</span></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+      <button data-goal-inc="${g.id}" style="font-size:12px;padding:4px 10px;">+ Progredir</button>
+      <input id="goal-amt-${g.id}" type="number" value="1" min="1" style="width:60px;font-size:12px;">
+    </div>`,'margin-bottom:10px;');
+  }).join('')}
+  ${card(`${sh('Adicionar meta')}
+    <div style="display:flex;flex-wrap:wrap;gap:8px;">
+      <input id="ng-title" type="text" placeholder="Nome da meta..." style="flex:2;min-width:140px;font-size:13px;">
+      <input id="ng-target" type="number" placeholder="Meta" min="1" style="flex:1;min-width:60px;font-size:13px;">
+      <input id="ng-unit" type="text" placeholder="Unidade" style="flex:1;min-width:60px;font-size:13px;">
+      <select id="ng-stat" style="flex:1;min-width:80px;font-size:13px;padding:6px 8px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:var(--color-background-primary);color:var(--color-text-primary);">
+        ${Object.keys(SC).map(k=>`<option value="${k}">${k}</option>`).join('')}
+      </select>
+      <button id="add-goal" style="font-size:12px;padding:0 12px;">+ Adicionar</button>
+    </div>`)}`;
+}
+
+function paraTab(){
+  const subTabs=[{id:'projects',l:'Projetos'},{id:'areas',l:'Áreas'},{id:'resources',l:'Recursos'},{id:'actions',l:'Ações'}];
+  const subBar=`<div style="display:flex;gap:4px;margin-bottom:12px;">
+    ${subTabs.map(t=>`<button data-para-tab="${t.id}" style="padding:5px 10px;font-size:12px;font-weight:${S.paraTab===t.id?500:400};border:0.5px solid ${S.paraTab===t.id?'var(--color-border-primary)':'var(--color-border-tertiary)'};border-radius:var(--border-radius-md);background:${S.paraTab===t.id?'var(--color-background-secondary)':'transparent'};cursor:pointer;color:${S.paraTab===t.id?'var(--color-text-primary)':'var(--color-text-secondary)'};">${t.l}</button>`).join('')}
+  </div>`;
+
+  let content='';
+  if(S.paraTab==='projects'){
+    const statusColor={'Em andamento':'var(--color-text-info)','Planejado':'var(--color-text-warning)','Concluído':'var(--color-text-success)'};
+    const statusBG={'Em andamento':'var(--color-background-info)','Planejado':'var(--color-background-warning)','Concluído':'var(--color-background-success)'};
+    content=S.para.projects.map(p=>{
+      const exp=S.expandedProject===p.id;
+      return card(`<div style="display:flex;justify-content:space-between;align-items:flex-start;">
+        <div><div style="font-size:14px;font-weight:500;color:var(--color-text-primary);margin-bottom:2px;">${p.title}</div><div style="font-size:11px;color:var(--color-text-tertiary);">Área: ${p.area} · Prazo: ${new Date(p.deadline).toLocaleDateString('pt-BR',{day:'2-digit',month:'short'})}</div></div>
+        <div style="display:flex;gap:6px;align-items:center;">${badge(p.status,statusBG[p.status]||'var(--color-background-secondary)',statusColor[p.status]||'var(--color-text-secondary)')}<button data-expand="${p.id}" style="font-size:11px;padding:3px 8px;">${exp?'Fechar':'Ver ações'}</button></div>
+      </div>
+      ${exp?`<div style="margin-top:10px;padding-top:10px;border-top:0.5px solid var(--color-border-tertiary);"><div style="font-size:11px;color:var(--color-text-tertiary);margin-bottom:6px;">Próximas ações:</div>${p.actions.map((a,i)=>`<div style="font-size:13px;color:var(--color-text-primary);padding:4px 0;">&#10148; ${a}</div>`).join('')}</div>`:''}`,'margin-bottom:8px;');
+    }).join('')+
+    card(`${sh('Novo projeto')}
+      <div style="display:flex;flex-wrap:wrap;gap:8px;">
+        <input id="np-title" type="text" placeholder="Nome do projeto..." style="flex:2;min-width:140px;font-size:13px;">
+        <input id="np-area" type="text" placeholder="Área..." style="flex:1;min-width:80px;font-size:13px;">
+        <button id="add-project" style="font-size:12px;padding:0 12px;">+</button>
+      </div>`);
+  }else if(S.paraTab==='areas'){
+    content=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      ${S.para.areas.map(a=>`<div style="background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:1rem;display:flex;flex-direction:column;gap:6px;">
+        <div style="width:34px;height:34px;border-radius:50%;background:var(--color-background-secondary);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:500;color:var(--color-text-secondary);">${a.icon}</div>
+        <div style="font-size:14px;font-weight:500;color:var(--color-text-primary);">${a.title}</div>
+        <div style="font-size:12px;color:var(--color-text-secondary);">${a.desc}</div>
+      </div>`).join('')}
+    </div>`;
+  }else if(S.paraTab==='resources'){
+    content=card(`${sh('Recursos & referências')}
+      ${S.para.resources.map(r=>`<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:0.5px solid var(--color-border-tertiary);">
+        <span style="font-size:14px;color:var(--color-text-primary);">${r.title}</span>
+        <div style="display:flex;gap:4px;">${r.tags.map(t=>`<span style="font-size:11px;padding:2px 6px;border-radius:var(--border-radius-md);background:var(--color-background-secondary);color:var(--color-text-secondary);">${t}</span>`).join('')}</div>
+      </div>`).join('')}
+      <div style="display:flex;gap:8px;margin-top:10px;">
+        <input id="nr-title" type="text" placeholder="Novo recurso..." style="flex:1;font-size:13px;">
+        <button id="add-resource" style="font-size:12px;padding:0 12px;">+</button>
+      </div>`);
+  }else if(S.paraTab==='actions'){
+    const pending=S.para.actions.filter(a=>!a.done);
+    const done=S.para.actions.filter(a=>a.done);
+    content=card(`${sh('Próximas ações','Tarefas concretas ligadas a projetos')}
+      ${pending.map(a=>`<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:0.5px solid var(--color-border-tertiary);">
+        <div data-action="${a.id}" style="width:18px;height:18px;border-radius:4px;flex-shrink:0;border:1.5px solid var(--color-border-secondary);background:transparent;cursor:pointer;"></div>
+        <div style="flex:1;"><div style="font-size:14px;color:var(--color-text-primary);">${a.title}</div><div style="font-size:11px;color:var(--color-text-tertiary);">Projeto: ${a.project}</div></div>
+        ${badge(a.priority,PRIO_BG[a.priority],PRIO_C[a.priority])}
+      </div>`).join('')}
+      ${done.length?`<div style="margin-top:10px;font-size:11px;color:var(--color-text-tertiary);margin-bottom:6px;">Concluídas</div>${done.map(a=>`<div style="display:flex;align-items:center;gap:10px;padding:6px 0;opacity:0.5;"><div style="width:18px;height:18px;border-radius:4px;flex-shrink:0;background:var(--color-background-secondary);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--color-text-success);">&#10003;</div><span style="font-size:13px;color:var(--color-text-tertiary);text-decoration:line-through;">${a.title}</span></div>`).join('')}`:''}
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">
+        <input id="na-title" type="text" placeholder="Nova ação..." style="flex:2;min-width:120px;font-size:13px;">
+        <input id="na-project" type="text" placeholder="Projeto..." style="flex:1;min-width:80px;font-size:13px;">
+        <select id="na-prio" style="flex:1;min-width:80px;font-size:13px;padding:6px 8px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:var(--color-background-primary);color:var(--color-text-primary);">
+          <option>Alta</option><option>Média</option><option>Baixa</option>
+        </select>
+        <button id="add-action" style="font-size:12px;padding:0 12px;">+</button>
+      </div>`);
+  }
+  return sh('P.A.R.A. — Sistema de organização','Projetos · Áreas · Recursos · Ações')+subBar+content;
+}
+
+function logTab(){
+  return card(`${sh('Registro de atividades')}${S.log.length===0?'<div style="font-size:13px;color:var(--color-text-tertiary);">Nenhuma atividade ainda.</div>':S.log.map(l=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:0.5px solid var(--color-border-tertiary);"><div><div style="font-size:13px;color:var(--color-text-primary);">${l.text}</div><div style="font-size:11px;color:var(--color-text-tertiary);">${l.time}</div></div><span style="font-size:13px;font-weight:500;color:${l.xp>=0?'var(--color-text-success)':'var(--color-text-danger)'};">${l.xp>=0?'+':''}${l.xp} XP</span></div>`).join('')}`);
+}
+
+function marketTab(){
+  return`<div style="padding:10px 14px;background:var(--color-background-secondary);border-radius:var(--border-radius-md);display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+    <span style="font-size:13px;color:var(--color-text-secondary);">Suas moedas disponíveis</span>
+    <span style="font-size:22px;font-weight:500;color:var(--color-text-warning);">${S.char.coins}</span>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+    ${S.market.map(item=>`<div style="background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:1rem;display:flex;flex-direction:column;gap:8px;">
+      <div style="width:36px;height:36px;border-radius:50%;background:var(--color-background-secondary);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:500;color:var(--color-text-secondary);">${item.icon}</div>
+      <div style="font-size:13px;color:var(--color-text-primary);flex:1;">${item.title}</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-size:12px;font-weight:500;color:var(--color-text-warning);">${item.cost} moedas</span>
+        <button data-buy="${item.id}" style="font-size:12px;padding:4px 10px;${S.char.coins<item.cost?'opacity:0.4;cursor:not-allowed;':''}"${S.char.coins<item.cost?' disabled':''}>Resgatar</button>
+      </div>
+    </div>`).join('')}
+  </div>`;
+}
+
+function bind(){
+  const get=id=>document.getElementById(id);
+  document.querySelectorAll('[data-tab]').forEach(el=>el.addEventListener('click',()=>{S.tab=el.dataset.tab;render();}));
+  document.querySelectorAll('[data-para-tab]').forEach(el=>el.addEventListener('click',()=>{S.paraTab=el.dataset.paraTab;render();}));
+  document.querySelectorAll('[data-expand]').forEach(el=>el.addEventListener('click',()=>{S.expandedProject=S.expandedProject===+el.dataset.expand?null:+el.dataset.expand;render();}));
+  document.querySelectorAll('[data-quest]').forEach(el=>el.addEventListener('click',()=>{
+    const q=S.quests.find(q=>q.id==el.dataset.quest);
+    if(q&&!q.done){q.done=true;gainXP(q.xp);S.char.coins+=q.coins;addLog(`Missão: "${q.title}"`,q.xp);render();}
+  }));
+  document.querySelectorAll('[data-gh]').forEach(el=>el.addEventListener('click',()=>{
+    const h=S.goodHabits.find(h=>h.id==el.dataset.gh);
+    if(h&&!h.checked){h.checked=true;h.streak++;const x=5+Math.min(h.streak,10);gainXP(x);addLog(`Hábito: "${h.title}"`,x);render();}
+  }));
+  document.querySelectorAll('[data-bh]').forEach(el=>el.addEventListener('click',()=>{
+    const h=S.badHabits.find(h=>h.id==el.dataset.bh);
+    if(h&&!h.resisted){h.resisted=true;h.streak++;gainXP(8);addLog(`Resistiu: "${h.title}"`,8);render();}
+  }));
+  document.querySelectorAll('[data-buy]').forEach(el=>el.addEventListener('click',()=>{
+    const item=S.market.find(i=>i.id==el.dataset.buy);
+    if(item&&S.char.coins>=item.cost){S.char.coins-=item.cost;addLog(`Comprou: "${item.title}"`,-item.cost);render();}
+  }));
+  document.querySelectorAll('[data-goal-inc]').forEach(el=>el.addEventListener('click',()=>{
+    const g=S.goals.find(g=>g.id==el.dataset.goalInc);
+    const amt=parseFloat(get(`goal-amt-${g.id}`)?.value||1)||1;
+    if(g&&g.progress<g.target){
+      const prev=g.progress;g.progress=Math.min(g.target,g.progress+amt);
+      if(g.progress>=g.target&&prev<g.target){gainXP(g.xpReward);addLog(`Meta atingida: "${g.title}"`,g.xpReward);}
+      else{addLog(`Meta: "${g.title}" +${amt} ${g.unit}`,5);gainXP(5);}
+      render();
+    }
+  }));
+  document.querySelectorAll('[data-wq-inc]').forEach(el=>el.addEventListener('click',()=>{
+    const q=S.weeklyQuests.find(q=>q.id==el.dataset.wqInc);
+    if(q&&q.progress<q.target){
+      q.progress=Math.min(q.target,q.progress+1);
+      if(q.progress>=q.target){q.done=true;gainXP(q.xp);S.char.coins+=q.coins;addLog(`Quest semanal: "${q.title}"`,q.xp);}
+      else addLog(`Progresso: "${q.title}"`,3);
+      render();
+    }
+  }));
+  document.querySelectorAll('[data-wq-dec]').forEach(el=>el.addEventListener('click',()=>{
+    const q=S.weeklyQuests.find(q=>q.id==el.dataset.wqDec);
+    if(q&&q.progress>0){q.progress=Math.max(0,q.progress-1);render();}
+  }));
+  document.querySelectorAll('[data-action]').forEach(el=>el.addEventListener('click',()=>{
+    const a=S.para.actions.find(a=>a.id==el.dataset.action);
+    if(a){a.done=true;gainXP(10);addLog(`Ação concluída: "${a.title}"`,10);render();}
+  }));
+  get('save-char')?.addEventListener('click',()=>{S.char.name=get('cn')?.value||S.char.name;S.char.cls=get('cc')?.value||S.char.cls;render();});
+  get('add-quest')?.addEventListener('click',()=>{const v=get('nq')?.value?.trim();if(v){S.quests.push({id:Date.now(),title:v,xp:20,coins:5,done:false});get('nq').value='';render();}});
+  get('nq')?.addEventListener('keydown',e=>{if(e.key==='Enter')get('add-quest')?.click();});
+  get('add-wq')?.addEventListener('click',()=>{
+    const t=get('nwq')?.value?.trim(),tgt=parseFloat(get('nwq-target')?.value)||1,u=get('nwq-unit')?.value||'x';
+    if(t){S.weeklyQuests.push({id:Date.now(),title:t,progress:0,target:tgt,unit:u,xp:60,coins:15,done:false});get('nwq').value='';render();}
+  });
+  get('add-gh')?.addEventListener('click',()=>{const v=get('ngh')?.value?.trim();if(v){S.goodHabits.push({id:Date.now(),title:v,streak:0,checked:false,skill:'INT'});get('ngh').value='';render();}});
+  get('ngh')?.addEventListener('keydown',e=>{if(e.key==='Enter')get('add-gh')?.click();});
+  get('add-goal')?.addEventListener('click',()=>{
+    const t=get('ng-title')?.value?.trim(),tgt=parseFloat(get('ng-target')?.value)||100,u=get('ng-unit')?.value||'%',st=get('ng-stat')?.value||'INT';
+    if(t){S.goals.push({id:Date.now(),title:t,progress:0,target:tgt,unit:u,deadline:'2026-12-31',stat:st,xpReward:300});get('ng-title').value='';render();}
+  });
+  get('add-project')?.addEventListener('click',()=>{
+    const t=get('np-title')?.value?.trim(),a=get('np-area')?.value?.trim()||'Geral';
+    if(t){S.para.projects.push({id:Date.now(),title:t,area:a,status:'Planejado',deadline:'2026-12-31',actions:[]});get('np-title').value='';render();}
+  });
+  get('add-resource')?.addEventListener('click',()=>{const t=get('nr-title')?.value?.trim();if(t){S.para.resources.push({id:Date.now(),title:t,tags:[]});get('nr-title').value='';render();}});
+  get('add-action')?.addEventListener('click',()=>{
+    const t=get('na-title')?.value?.trim(),p=get('na-project')?.value?.trim()||'-',pr=get('na-prio')?.value||'Média';
+    if(t){S.para.actions.push({id:Date.now(),title:t,project:p,priority:pr,done:false});get('na-title').value='';render();}
+  });
+}
+
+render();
+</script>
